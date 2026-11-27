@@ -59,6 +59,19 @@ services:
       web-a: { condition: service_started }
     restart: unless-stopped
 
+  backup:                        # Task 4: logical backups every 2 min, keep the last 5
+    image: postgres:16-alpine
+    user: postgres
+    entrypoint: ["/backup.sh"]
+    volumes:
+      - ./db/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - ./config:/config:ro
+    secrets: [postgres_password]
+    depends_on:
+      db-primary: { condition: service_healthy }
+    restart: unless-stopped
+
 secrets:
   app_db_password:     { file: ./secrets/app_db_password.txt }
   postgres_password:   { file: ./secrets/postgres_password.txt }
