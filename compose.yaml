@@ -1,0 +1,66 @@
+name: lab14ha
+# A local "region": one load balancer, web zones, a PostgreSQL primary and a streaming replica.
+
+x-web: &web
+  build: ./app
+  image: lab14ha-web
+  volumes:
+    - ./config:/config:ro            # db_host: which database is the primary
+  secrets: [app_db_password]
+  depends_on: [db-primary]
+  restart: unless-stopped
+
+services:
+  lb:
+    image: haproxy:2.9-alpine
+    ports: ["8080:8080"]
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on: [web-a, web-b]
+
+  web-a:
+    <<: *web
+    environment: { ZONE: a }
+  web-b:
+    <<: *web
+    environment: { ZONE: b }
+
+  db-primary:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password, app_db_password, replicator_password]
+    volumes:
+      - pg-primary:/var/lib/postgresql/data
+      - ./db/init-primary.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+
+  db-replica:
+    image: postgres:16-alpine
+    user: postgres
+    entrypoint: ["/replica-entrypoint.sh"]
+    secrets: [replicator_password]
+    volumes:
+      - pg-replica:/var/lib/postgresql/data
+      - ./db/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    depends_on: [db-primary]
+
+  writer:
+    image: lab14ha-web
+    command: ["python", "-u", "writer.py"]
+    volumes: ["./config:/config:ro"]
+    secrets: [app_db_password]
+    depends_on:
+      db-primary: { condition: service_healthy }
+      web-a: { condition: service_started }
+    restart: unless-stopped
+
+secrets:
+  app_db_password:     { file: ./secrets/app_db_password.txt }
+  postgres_password:   { file: ./secrets/postgres_password.txt }
+  replicator_password: { file: ./secrets/replicator_password.txt }
+
+volumes:
+  pg-primary:
+  pg-replica:
