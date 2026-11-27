@@ -3,7 +3,7 @@
 **Student:** Esbolat Madiyar  
 **Variant:** Local Alternative (no AWS): Docker Compose "region" with HAProxy, three web zones, PostgreSQL 16 primary + streaming replica, secrets as files  
 **Date:** 27 November 2026  
-**Repository:** `lab14-review` — (link added after the push)
+**Repository:** `lab14-review` — https://github.com/made3ust/lab14-review
 
 ## 0. Setup and what differs from the handout
 
