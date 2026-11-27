@@ -2,3 +2,5 @@ secrets/
 backups/
 .env
 evidence/raw/
+*.pdf
+evidence/report.html
