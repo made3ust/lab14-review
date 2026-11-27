@@ -15,7 +15,7 @@ services:
     image: haproxy:2.9-alpine
     ports: ["8080:8080"]
     volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
-    depends_on: [web-a, web-b]
+    depends_on: [web-a, web-b, web-c]
 
   web-a:
     <<: *web
@@ -23,6 +23,9 @@ services:
   web-b:
     <<: *web
     environment: { ZONE: b }
+  web-c:                         # Task 2: third zone -> static stability (lose any 1 zone, 2 remain)
+    <<: *web
+    environment: { ZONE: c }
 
   db-primary:
     image: postgres:16-alpine
